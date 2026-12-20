@@ -1,114 +1,97 @@
-# Write your Own Rest API - ExpressJS + Prisma
+# Laporan Tugas Sesi 10: Write your Own Rest API
+**Mata Kuliah:** Pemrograman Berbasis Platform (TI25I)  
+**Dosen Pengampu:** Nugraha, M.Kom  
+**Nama Mahasiswa:** Abel Hendrik M. P  
+**NIM:** 20230040075  
+**Program Studi:** Teknik Informatika  
 
-Tugas Session 10: **Write your Own Rest API** - Mata kuliah Pemrograman Berbasis Platform (TI25I), Universitas Nusa Putra.
+---
 
-**Mahasiswa:** Abel Hendrik M. P - NIM 20230040075
+## 1. Pendahuluan
+Pada tugas Sesi 10 ini, saya membuat sebuah **REST API** menggunakan **Express.js (v5)**, **Prisma ORM (v5)** dengan database **SQLite**, serta **Zod** untuk validasi data. Arsitektur yang saya gunakan adalah **Clean Architecture (Layered)** yang memisahkan tanggung jawab menjadi beberapa layer: Routes, Controllers, Services, dan Middleware.
 
-## Deskripsi
+Aplikasi ini mengelola 3 resource utama: **Products**, **Categories**, dan **Orders**, dengan dukungan penuh untuk method **GET, POST, dan PUT**.
 
-REST API dengan **3 resource** (Products, Categories, Orders) yang mengimplementasikan method **GET, POST, PUT** menggunakan **Prisma ORM** dengan database SQLite. Arsitektur mengikuti pola berlapis (layered architecture): Routes, Controllers, Services, Middleware - setiap layer punya satu tanggung jawab.
+---
 
-## Struktur Project
-
+## 2. Struktur Proyek
+Berikut adalah struktur direktori proyek yang saya bangun:
 ```
 session10_rest_api/
-├── index.js                  # Entry point: menjalankan server
-├── app.js                    # Konfigurasi Express: middleware + routes
+├── index.js                  # Entry point (menjalankan server Express)
+├── app.js                    # Konfigurasi Express, middleware, & routing
 ├── prisma/
-│   ├── schema.prisma         # Model data: Product, Category, Order
-│   ├── client.js             # Prisma Client singleton (1 pool untuk seluruh app)
-│   ├── seed.js               # Data awal
-│   └── migrations/           # Migrasi SQL terversi
+│   ├── schema.prisma         # Definisi model database (Product, Category, Order)
+│   ├── client.js             # Prisma Client singleton (menghindari connection pool exhaustion)
+│   ├── seed.js               # Skrip untuk mengisi data awal (seed)
+│   └── migrations/           # Riwayat migrasi SQL terversi
 └── src/
-    ├── routes/               # Definisi endpoint per resource
-    ├── controllers/          # Terima request, panggil service, kirim respons
-    ├── services/             # Business logic + query Prisma
+    ├── routes/               # Routing per resource (products, categories, orders)
+    ├── controllers/          # Request handler (menerima req, memanggil service, kirim res)
+    ├── services/             # Business logic & query database via Prisma
     └── middleware/
-        ├── validate.js       # Validasi payload dengan zod
-        └── errorHandler.js   # 404 handler + global error handler
+        ├── validate.js       # Validasi payload menggunakan Zod schema
+        └── errorHandler.js   # Global error handler & 404 handler
 ```
 
-## Kriteria Tugas vs Implementasi
+---
 
-| Kriteria Dosen | Implementasi | Status |
-|---|---|---|
-| Minimal 3 resource API | Product, Category, Order | Terpenuhi |
-| Method GET, POST, PUT | GET/POST/PUT untuk ketiga resource | Terpenuhi |
-| Menggunakan Prisma | Prisma 5 + SQLite + migrations | Terpenuhi |
-| Validasi sebelum ke database | zod schema di middleware | Terpenuhi |
-| Satu PrismaClient untuk seluruh app | singleton di prisma/client.js | Terpenuhi |
-| Status code yang benar | 200 / 201 / 400 / 404 | Terpenuhi |
+## 3. Desain Database & Relasi (Prisma Schema)
+Saya mendefinisikan 3 model di `prisma/schema.prisma`:
+- **Category**: Memiliki relasi one-to-many ke `Product`.
+- **Product**: Memiliki relasi ke `Category` (foreign key `categoryId`) dan relasi ke `Order`.
+- **Order**: Menyimpan transaksi pemesanan produk (`productId`, `quantity`, `totalPrice`, `status`).
 
-## Design Endpoint
+---
 
-| Method | Endpoint | Deskripsi | Success | Error |
-|---|---|---|---|---|
-| GET | /products | Daftar semua produk (+kategori) | 200 | - |
-| GET | /products/:id | Detail produk | 200 | 404 |
-| POST | /products | Tambah produk | 201 | 400 |
-| PUT | /products/:id | Update produk (parsial) | 200 | 400 / 404 |
-| GET | /categories | Daftar kategori (+produk) | 200 | - |
-| GET | /categories/:id | Detail kategori | 200 | 404 |
-| POST | /categories | Tambah kategori | 201 | 400 |
-| PUT | /categories/:id | Update kategori | 200 | 400 / 404 |
-| GET | /orders | Daftar pesanan (+produk) | 200 | - |
-| GET | /orders/:id | Detail pesanan | 200 | 404 |
-| POST | /orders | Buat pesanan (total dihitung otomatis) | 201 | 400 |
-| PUT | /orders/:id | Update status/quantity pesanan | 200 | 400 / 404 |
+## 4. Validasi Zod & Alur Kerja Request
+Sesuai materi perkuliahan, setiap request `POST` dan `PUT` divalidasi menggunakan **Zod** di middleware sebelum masuk ke database. Jika payload tidak valid (misal: harga negatif, nama kosong), API langsung mengembalikan status **400 Bad Request** beserta pesan error yang jelas.
 
-## Cara Menjalankan
+---
 
+## 5. Dokumentasi Validasi & Screenshot Pengujian
+Berikut adalah bukti pengujian dan validasi endpoint yang saya lakukan:
+
+### A. Root Endpoint (`GET /`)
+Menampilkan informasi identitas mahasiswa dan daftar endpoint yang tersedia.
+![Root Endpoint](docs/screenshots/01_root_endpoint.png)
+
+### B. Products Endpoint (`GET /products`)
+Mengambil daftar seluruh produk beserta relasi kategorinya.
+![Get Products](docs/screenshots/02_get_products.png)
+
+### C. Categories Endpoint (`GET /categories`)
+Mengambil daftar kategori beserta produk di dalamnya.
+![Get Categories](docs/screenshots/03_get_categories.png)
+
+### D. Orders Endpoint (`GET /orders`)
+Mengambil daftar pesanan.
+![Get Orders](docs/screenshots/04_get_orders.png)
+
+### E. Pengujian POST, PUT, dan Validasi Zod
+- **POST Valid (201 Created):** Berhasil menambahkan data baru.
+- **POST Invalid (400 Bad Request):** Ditolak oleh Zod validation karena field kosong/negatif.
+- **PUT (200 OK):** Berhasil memperbarui data secara parsial.
+- **GET 404:** Mengembalikan status 404 saat resource tidak ditemukan.
+![POST PUT Validation](docs/screenshots/05_post_put_validation.png)
+
+---
+
+## 6. Cara Menjalankan Proyek Secara Lokal
 ```bash
-npm install                 # install dependencies
-npx prisma migrate dev      # buat database dari migrasi
-npm run db:seed             # isi data awal
-npm start                   # jalankan server di http://localhost:3000
+# 1. Clone repository
+git clone https://github.com/abel-TI23/session10-rest-api.git
+cd session10-rest-api
+
+# 2. Install dependencies
+npm install
+
+# 3. Setup database & jalankan migrasi Prisma
+npx prisma migrate dev --name init_rest_api
+
+# 4. Seed data awal
+npm run db:seed
+
+# 5. Jalankan server (port 3000)
+npm start
 ```
-
-## Contoh Penggunaan
-
-```bash
-# GET: daftar produk
-curl http://localhost:3000/products
-
-# POST: tambah produk baru
-curl -X POST http://localhost:3000/products \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Kopi Susu","price":15000,"stock":25,"categoryId":2}'
-
-# PUT: update sebagian data produk
-curl -X PUT http://localhost:3000/products/1 \
-  -H "Content-Type: application/json" \
-  -d '{"stock":99}'
-```
-
-## Analisis Kode
-
-### 1. Kenapa Prisma dan bukan SQL mentah?
-Prisma menghasilkan SQL yang terparameterisasi otomatis sehingga aman dari SQL injection, memberikan autocomplete tipe dari schema, dan migrasi SQL dibuat otomatis dari perubahan schema. Sesuai materi: "routes never build SQL strings".
-
-### 2. Kenapa satu PrismaClient (singleton)?
-Setiap instance PrismaClient membuka pool koneksi sendiri. Kalau dibuat per request, 100 request akan membuat 100 pool dan menyebabkan error "too many connections". Singleton di `prisma/client.js` dipakai ulang oleh semua service.
-
-### 3. Kenapa layer dipisah (routes/controller/service)?
-- **Routes**: mendaftarkan path + middleware validasi
-- **Controllers**: menangani HTTP (req/res) saja
-- **Services**: business logic + query database, reusable dan mudah dites
-Dengan pemisahan ini, mengganti framework HTTP atau database tidak menyentuh seluruh kode.
-
-### 4. Alur validasi dan error
-Payload dicek oleh zod **sebelum** menyentuh database (400 jika tidak valid). ID yang tidak ditemukan mengembalikan 404 lewat pengecekan di controller. Error tak terduga ditangkap global error handler (4 parameter) di akhir pipeline - persis urutan: parser, routes, 404, error handler.
-
-### 5. Relasi antar tabel
-- `Product` terhubung ke `Category` (foreign key `categoryId`) - setiap produk wajib punya kategori yang valid
-- `Order` terhubung ke `Product` (foreign key `productId`) - total harga dihitung dari `price * quantity` di service saat membuat order
-- Index di foreign key mempercepat query join
-
-### 6. Pengujian yang dilakukan
-Semua endpoint diuji langsung dengan curl: GET list/detail, POST valid (201) dan invalid (400), PUT parsial, 404 untuk ID/route yang tidak ada, serta validasi zod (name kosong, price negatif, quantity 0, categoryId NaN). Database di-reset dengan `prisma migrate reset` sebelum dikumpulkan sehingga hanya berisi data seed.
-
-## Teknologi
-
-- Node.js 22, Express 5
-- Prisma ORM 5 + SQLite
-- zod untuk validasi

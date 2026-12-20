@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>POST/PUT/Validation Demo</title>
+<style>
+body{font-family:'DejaVu Sans Mono',monospace;background:#fff;padding:16px;font-size:12.5px;line-height:1.5}
+h3{margin:10px 0 4px;font-size:14px}
+pre{background:#f5f5f5;border:1px solid #ddd;padding:8px;border-radius:4px;white-space:pre-wrap;word-break:break-all;margin:0}
+</style>
+</head>
+<body>
+<h3>POST /products - valid (expect 201 Created)</h3>
+<pre>$ curl ... 
+{
+ "success": true,
+ "message": "Produk berhasil ditambahkan",
+ "data": {
+  "id": 4,
+  "name": "Es Kopi Susu",
+  "price": 16000,
+  "stock": 20,
+  "categoryId": 2,
+  "createdAt": "2026-12-18T03:59:56.718Z",
+  "updatedAt": "2026-12-18T03:59:56.718Z",
+  "category": {
+   "id": 2,
+   "name": "Minuman",
+   "desc": "Minuman segar dan panas",
+   "createdAt": "2026-12-18T03:06:08.031Z"
+  }
+ }
+}
+HTTP/1.1 201</pre>
+<h3>POST /products - invalid payload, zod validation (expect 400 Bad Request)</h3>
+<pre>$ curl ... 
+{
+ "success": false,
+ "message": "Field name wajib diisi; Field price harus angka positif; Invalid input: expected number, received NaN; Invalid input: expected number, received NaN"
+}
+HTTP/1.1 400</pre>
+<h3>PUT /products/1 - partial update (expect 200 OK)</h3>
+<pre>$ curl ... 
+{
+ "success": true,
+ "message": "Produk berhasil diperbarui",
+ "data": {
+  "id": 1,
+  "name": "Nasi Goreng",
+  "price": 27000,
+  "stock": 12,
+  "categoryId": 1,
+  "createdAt": "2026-12-18T03:06:08.036Z",
+  "updatedAt": "2026-12-18T03:59:56.778Z",
+  "category": {
+   "id": 1,
+   "name": "Makanan",
+   "desc": "Makanan utama dan ringan",
+   "createdAt": "2026-12-18T03:06:08.026Z"
+  }
+ }
+}
+HTTP/1.1 200</pre>
+<h3>GET /products/999 - not found (expect 404 Not Found)</h3>
+<pre>$ curl ... 
+{
+ "success": false,
+ "message": "Produk tidak ditemukan"
+}
+HTTP/1.1 404</pre>
+</body>
+</html>
